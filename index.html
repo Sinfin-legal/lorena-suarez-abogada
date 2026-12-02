@@ -162,6 +162,8 @@ p { margin: 0; }
 .type .ch { opacity: 0; }
 .type .ch.v { opacity: 1; }
 .type mark { background: linear-gradient(transparent 12%, var(--blush) 12%, var(--blush) 88%, transparent 88%); color: var(--vino); padding: 0 .15em; }
+.type mark { transition: background-size .6s var(--ease); background-size: 0% 100%; background-repeat: no-repeat; }
+.type.hecho mark { background-size: 100% 100%; }
 .type.escribiendo::after { content: ""; display: inline-block; width: .55em; height: 1.05em; background: var(--vino); vertical-align: -.15em; margin-left: 2px; animation: caret .8s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 .valores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -342,14 +344,18 @@ p { margin: 0; }
   .creds { grid-template-columns: minmax(0, 1fr); }
   .hero-actions .btn { width: 100%; }
 }
+/* Con "Reducir movimiento" activo: se mantiene el trazo del sello, la máquina de escribir y las entradas suaves; se quitan los desplazamientos grandes y los giros */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .intro { display: none; }
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-  .fc { opacity: 1; transform: rotate(var(--r)); }
-  .reveal, .fan .card { opacity: 1; transform: none; }
-  .type .ch { opacity: 1; }
+  .intro { animation: intro-fade .6s ease 3.1s forwards; }
+  .intro.fuera { animation: intro-fade .4s ease forwards; }
+  .fc { animation: suave .9s ease var(--d) forwards; transform: rotate(var(--r)); }
+  .aro::before, .sello { animation: none; }
+  .reveal { transform: none; }
+  .card:hover, .card:focus-within, .card:focus { transform: rotate(0deg) translateY(-12px); }
 }
+@keyframes intro-fade { to { opacity: 0; visibility: hidden; } }
+@keyframes suave { from { opacity: 0; } to { opacity: 1; } }
 
 </style>
 <script>try{if(sessionStorage.getItem('intro-visto'))document.documentElement.classList.add('sin-intro')}catch(e){}</script>
@@ -829,7 +835,7 @@ p { margin: 0; }
   // Intro: el sello se dibuja una vez por visita
   var intro = document.getElementById('intro');
   function cerrarIntro() { if (intro) intro.classList.add('fuera'); try { sessionStorage.setItem('intro-visto', '1'); } catch (e) {} }
-  if (intro && !root.classList.contains('sin-intro') && !reduce) {
+  if (intro && !root.classList.contains('sin-intro')) {
     intro.addEventListener('click', cerrarIntro);
     document.addEventListener('keydown', function k() { cerrarIntro(); document.removeEventListener('keydown', k); });
     setTimeout(function () { try { sessionStorage.setItem('intro-visto', '1'); } catch (e) {} }, 3200);
@@ -842,7 +848,7 @@ p { margin: 0; }
 
   // Máquina de escribir
   var type = document.querySelector('[data-type]');
-  if (type && !reduce) {
+  if (type) {
     var chars = [];
     (function wrap(node) {
       Array.prototype.slice.call(node.childNodes).forEach(function (n) {
@@ -862,7 +868,7 @@ p { margin: 0; }
       started = true; type.classList.add('escribiendo');
       var i = 0;
       (function tick() {
-        if (i >= chars.length) { setTimeout(function () { type.classList.remove('escribiendo'); }, 1600); return; }
+        if (i >= chars.length) { type.classList.add('hecho'); setTimeout(function () { type.classList.remove('escribiendo'); }, 1600); return; }
         chars[i++].classList.add('v');
         setTimeout(tick, chars[i - 1].textContent === ' ' ? 20 : 34);
       })();
@@ -872,7 +878,7 @@ p { margin: 0; }
 
   // Entradas al hacer scroll
   var els = document.querySelectorAll('.reveal, .fan');
-  if (reduce || !('IntersectionObserver' in window)) {
+  if (!('IntersectionObserver' in window)) {
     els.forEach(function (el) { el.classList.add('in'); });
   } else {
     var ro = new IntersectionObserver(function (entries) {
